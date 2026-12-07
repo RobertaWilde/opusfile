@@ -13,6 +13,8 @@ project(OpusFile
   LANGUAGES C
 )
 
+enable_testing()
+
 option(OP_DISABLE_HTTP "Disable HTTP support" OFF)
 option(OP_DISABLE_FLOAT_API "Disable floating-point API" OFF)
 option(OP_FIXED_POINT "Enable fixed-point calculation" OFF)
@@ -38,11 +40,13 @@ cmake_pop_check_state()
 
 add_library(opusfile
   "${CMAKE_CURRENT_SOURCE_DIR}/include/opusfile.h"
+  "${CMAKE_CURRENT_SOURCE_DIR}/include/opusfile_seam.h"
   "${CMAKE_CURRENT_SOURCE_DIR}/src/info.c"
   "${CMAKE_CURRENT_SOURCE_DIR}/src/internal.c"
   "${CMAKE_CURRENT_SOURCE_DIR}/src/internal.h"
   "${CMAKE_CURRENT_SOURCE_DIR}/src/opusfile.c"
   "${CMAKE_CURRENT_SOURCE_DIR}/src/stream.c"
+  "${CMAKE_CURRENT_SOURCE_DIR}/src/opusseam.c"
 )
 add_library(OpusFile::opusfile ALIAS opusfile)
 set_target_properties(opusfile PROPERTIES
@@ -90,6 +94,10 @@ install(TARGETS opusfile
   ARCHIVE DESTINATION "${CMAKE_INSTALL_LIBDIR}"
   INCLUDES DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/opus"
   PUBLIC_HEADER DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/opus"
+)
+install(FILES
+  "${CMAKE_CURRENT_SOURCE_DIR}/include/opusfile_seam.h"
+  DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/opus"
 )
 
 if(NOT OP_DISABLE_HTTP)
@@ -261,7 +269,50 @@ if(NOT OP_DISABLE_EXAMPLES)
       $<$<C_COMPILER_ID:Clang,GNU>:-Wno-long-long>
       $<$<C_COMPILER_ID:Clang,GNU>:-fvisibility=hidden>
   )
+
+  add_executable(seam_concat_example
+    "${CMAKE_CURRENT_SOURCE_DIR}/examples/seam_concat_example.c"
+  )
+  add_executable(OpusFile::seam_concat_example ALIAS seam_concat_example)
+  target_include_directories(seam_concat_example
+    PRIVATE
+      "${CMAKE_CURRENT_SOURCE_DIR}/include"
+  )
+  target_link_libraries(seam_concat_example
+    PRIVATE
+      opusfile
+      $<$<BOOL:${OP_HAVE_LIBM}>:m>
+  )
+  target_compile_options(seam_concat_example
+    PRIVATE
+      $<$<C_COMPILER_ID:Clang,GNU>:-std=c89>
+      $<$<C_COMPILER_ID:Clang,GNU>:-pedantic>
+      $<$<C_COMPILER_ID:Clang,GNU>:-Wall>
+      $<$<C_COMPILER_ID:Clang,GNU>:-Wextra>
+      $<$<C_COMPILER_ID:Clang,GNU>:-Wno-parentheses>
+      $<$<C_COMPILER_ID:Clang,GNU>:-Wno-long-long>
+      $<$<C_COMPILER_ID:Clang,GNU>:-fvisibility=hidden>
+  )
 endif()
+
+### Seam cross-fade / alignment / ledger tests (pure C, no Opus/OGG link)
+
+add_executable(opusseam_test
+  "${CMAKE_CURRENT_SOURCE_DIR}/tests/opusseam_test.c"
+  "${CMAKE_CURRENT_SOURCE_DIR}/src/opusseam.c"
+)
+target_include_directories(opusseam_test PRIVATE
+  "${CMAKE_CURRENT_SOURCE_DIR}/include"
+)
+set_target_properties(opusseam_test PROPERTIES
+  C_STANDARD 11
+  C_STANDARD_REQUIRED ON
+)
+target_link_libraries(opusseam_test
+  PRIVATE
+    $<$<BOOL:${OP_HAVE_LIBM}>:m>
+)
+add_test(NAME opusseam_test COMMAND opusseam_test)
 
 if(NOT OP_DISABLE_DOCS)
   find_package(Doxygen OPTIONAL_COMPONENTS dot)
@@ -282,7 +333,10 @@ if(NOT OP_DISABLE_DOCS)
 
   set(DOXYGEN_FULL_PATH_NAMES NO)
 
-  doxygen_add_docs(doxygen "${CMAKE_CURRENT_SOURCE_DIR}/include/opusfile.h" ALL USE_STAMP_FILE)
+  doxygen_add_docs(doxygen
+    "${CMAKE_CURRENT_SOURCE_DIR}/include/opusfile.h"
+    "${CMAKE_CURRENT_SOURCE_DIR}/include/opusfile_seam.h"
+    ALL USE_STAMP_FILE)
 endif()
 
 install(EXPORT OpusFileTargets

@@ -5,13 +5,14 @@ AM_CFLAGS = -I$(top_srcdir)/include $(DEPS_CFLAGS)
 dist_doc_DATA = COPYING AUTHORS README.md
 
 opusincludedir = ${includedir}/opus
-opusinclude_HEADERS = include/opusfile.h
+opusinclude_HEADERS = include/opusfile.h include/opusfile_seam.h
 
 lib_LTLIBRARIES = libopusfile.la libopusurl.la
 libopusfile_la_SOURCES = \
 	src/info.c \
 	src/internal.c src/internal.h \
-	src/opusfile.c src/stream.c
+	src/opusfile.c src/stream.c \
+	src/opusseam.c
 libopusfile_la_LIBADD = $(DEPS_LIBS) $(lrintf_lib)
 libopusfile_la_LDFLAGS = -no-undefined \
  -version-info @OP_LT_CURRENT@:@OP_LT_REVISION@:@OP_LT_AGE@
@@ -23,13 +24,16 @@ libopusurl_la_LDFLAGS = -no-undefined \
  -version-info @OP_LT_CURRENT@:@OP_LT_REVISION@:@OP_LT_AGE@
 
 if OP_ENABLE_EXAMPLES
-noinst_PROGRAMS = examples/opusfile_example examples/seeking_example
+noinst_PROGRAMS = examples/opusfile_example examples/seeking_example \
+	examples/seam_concat_example
 endif
 
 examples_opusfile_example_SOURCES = examples/opusfile_example.c
 examples_seeking_example_SOURCES = examples/seeking_example.c
 examples_opusfile_example_LDADD = libopusurl.la libopusfile.la
 examples_seeking_example_LDADD = libopusurl.la libopusfile.la
+examples_seam_concat_example_SOURCES = examples/seam_concat_example.c
+examples_seam_concat_example_LDADD = libopusurl.la libopusfile.la
 
 if OP_WIN32
 if OP_ENABLE_HTTP
@@ -39,6 +43,15 @@ endif
 examples_opusfile_example_SOURCES += examples/win32utf8.c examples/win32utf8.h
 examples_seeking_example_SOURCES += examples/win32utf8.c examples/win32utf8.h
 endif
+
+# Correlation-guided seam cross-fade / alignment / ledger tests. The test
+# compiles src/opusseam.c directly, so it needs no libopus/libogg. Both the
+# module and the test are kept strict-C89/pedantic clean.
+check_PROGRAMS = tests/opusseam_test
+TESTS = tests/opusseam_test
+tests_opusseam_test_SOURCES = tests/opusseam_test.c src/opusseam.c
+tests_opusseam_test_CPPFLAGS = -I$(top_srcdir)/include
+tests_opusseam_test_LDADD = $(lrintf_lib) -lm
 
 pkgconfigdir = $(libdir)/pkgconfig
 pkgconfig_DATA = opusfile.pc opusurl.pc
@@ -54,6 +67,9 @@ EXTRA_DIST = \
  doc/Doxyfile.in \
  doc/opus_logo.svg \
  doc/Makefile \
+ doc/opusfile_seam.md \
+ tests/opusseam_test.c \
+ tests/opusseam_check.sh \
  unix/Makefile
 
 # Targets to build and install just the library without the docs

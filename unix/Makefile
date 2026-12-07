@@ -69,6 +69,7 @@ http.c \
 info.c \
 internal.c \
 opusfile.c \
+opusseam.c \
 stream.c \
 
 LIBOPUSFILE_CHEADERS = \

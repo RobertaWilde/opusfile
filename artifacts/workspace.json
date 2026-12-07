@@ -1,0 +1,17 @@
+{
+  "root": "/home/dev/feedback/uid72149",
+  "B": "/home/dev/feedback/uid72149",
+  "sha": "2ac5e34a261d6dfc0f20eb2b2a346d5f5052e150",
+  "wslDistro": "Ubuntu-26.04",
+  "source": {
+    "owner": "xiph",
+    "repo": "opusfile",
+    "sha": "2ac5e34a261d6dfc0f20eb2b2a346d5f5052e150"
+  },
+  "fork": {
+    "owner": "RobertaWilde",
+    "repo": "opusfile",
+    "cloneUrl": "https://github.com/RobertaWilde/opusfile.git"
+  },
+  "at": "2026-12-07T17:38:13.999Z"
+}
